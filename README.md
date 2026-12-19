@@ -21,7 +21,7 @@
 
 ## 배포
 
-Settings → Pages → Branch: `main` / `(root)` 로 켜면 https://skylie249.github.io/kongkong-soccer/ 에서 열려요.
+main에 푸시하면 Vercel·Cloudflare가 연결되어 있으면 자동으로 배포돼요(빌드 설정 없이 루트의 `index.html`을 그대로 씀).
 게임을 고친 뒤에는 `sw.js`의 `VERSION`을 올려야 설치된 기기에서 새 버전을 받아요.
 
 ## 만든 방법
