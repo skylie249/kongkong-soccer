@@ -143,9 +143,9 @@ th{color:var(--soft);font-weight:normal;font-size:14px}
 <div class="ov full" id="o-help"><div class="card">
  <h2>놀이 방법</h2>
  <ul class="help">
-  <li>화면 <b>반쪽이 내 자리</b>예요. 가로 화면은 왼쪽이 1P(분홍), 오른쪽이 2P(파랑). 세로 화면은 아래가 1P, 위가 2P예요.</li>
-  <li>내 자리를 손가락으로 <b>꾹 누르고 끌면</b> 친구가 그쪽으로 달려요. 공에 닿으면 살살 몰고 가요.</li>
-  <li><b>슛!</b> 단추를 누르거나, 끌던 손가락을 떼고 <b>톡</b> 치거나, 다른 손가락으로 톡 치면 공을 뻥 차요.</li>
+  <li>화면 <b>반쪽이 내 자리</b>예요. 내 자리에서 <b>왼쪽은 조종, 오른쪽은 슛</b>이에요(내 쪽에서 볼 때). 가로 화면은 왼쪽이 1P(분홍), 오른쪽이 2P(파랑). 세로 화면은 아래가 1P, 위가 2P예요.</li>
+  <li>왼쪽을 손가락으로 <b>꾹 누르고 끌면</b> 친구가 그쪽으로 달려요. 공에 닿으면 살살 몰고 가요.</li>
+  <li>오른쪽 아무 데나 톡 치면(<b>슛!</b> 단추 쪽) 공을 뻥 차요.</li>
   <li>공은 진짜처럼 통통 튀고 굴러가요. 달리면서 옆으로 차면 공이 휘어요. 뜬 공에 닿으면 <b>헤딩</b>!</li>
   <li>공을 많이 차면 슛 단추 둘레가 차올라요. 꽉 차면 <b>무지개 슈퍼 슛</b>!</li>
   <li>상대 골대에 공을 넣으면 1골! 시간이 끝났는데 같으면 <b>먼저 넣는 쪽이 이기는 골든골</b>이에요.</li>
@@ -381,8 +381,19 @@ function layout(){VW=innerWidth;VH=innerHeight;DPR=Math.min(2,devicePixelRatio||
  const top=port?46:6,bot=port?46:6,aw=VW-10,ah=VH-top-bot;CAM.f=Math.min(aw/(x1-x0),ah/(y1-y0));
  CAM.cx=VW/2-(x0+x1)/2*CAM.f;CAM.cy=top+ah/2-(y0+y1)/2*CAM.f;
  const kr=Math.max(34,Math.min(50,Math.min(VW,VH)*.085)),km=kr+38;
- KB=port?[{x:VW-km,y:VH-km,r:kr},{x:km,y:km,r:kr}]:[{x:km,y:VH-km,r:kr},{x:VW-km,y:km,r:kr}];
+ kbLayout();
  const bp=$('bPause');if(port){bp.style.left='8px';bp.style.top=(VH/2-23)+'px'}else{bp.style.left=(VW/2-20)+'px';bp.style.top='44px'}}
+// 손가락 자리: 각자 자기 쪽에서 보았을 때 왼쪽은 조종(조이스틱), 오른쪽은 슛
+function curMode(){return G?G.mode:OPT.mode}
+function zoneAt(x,y){const m=curMode();
+ if(m==='cpu')return[0,x<VW/2?'s':'k'];
+ if(port){if(y>VH/2)return[0,x<VW/2?'s':'k'];return[1,x>VW/2?'s':'k']}
+ const q=x/VW;return q<.25?[0,'s']:q<.5?[0,'k']:q<.75?[1,'s']:[1,'k']}
+let JS=[];
+function kbLayout(){const kr=Math.max(34,Math.min(50,Math.min(VW,VH)*.085)),km=kr+30,m=curMode();
+ if(m==='cpu'){KB=[{x:VW-km-10,y:VH-km,r:kr*1.15},{x:-999,y:-999,r:0}];JS=[{x:VW*.18,y:VH*.7}]}
+ else if(port){KB=[{x:VW-km,y:VH-km,r:kr},{x:km,y:km,r:kr}];JS=[{x:VW*.25,y:VH*.82},{x:VW*.75,y:VH*.18}]}
+ else{KB=[{x:VW*.5-km,y:VH-km,r:kr},{x:VW-km,y:VH-km,r:kr}];JS=[{x:VW*.12,y:VH*.72},{x:VW*.62,y:VH*.72}]}}
 const svToF=(dx,dy)=>port?[-dy,dx]:[dx,dy];
 
 // ===== 경기 =====
@@ -394,7 +405,7 @@ function newGame(){
  G={mode,rule:OPT.rule,field:FIELDS[OPT.field]?OPT.field:'grass',ballT:ballOpen(SAVE.prog.ball)?SAVE.prog.ball:0,
   p:[mkPlayer(0,OPT.c1,OPT.f1),mkPlayer(1,OPT.c2,OPT.f2)],b:mkBall(),
   score:[0,0],time:rule.t||0,golden:false,state:'count',st:3.2,msg:'',fx:[],shake:0,cheer:0,ai:{t:0,tx:L*.75,ty:W/2},kicks:[0,0],lastTouch:-1,startAt:Date.now()};
- kickoff(true);sfx.whistle(1);
+ kbLayout();kickoff(true);sfx.whistle(1);
  paused=false;showOv(null);$('bPause').classList.add('on')}
 function kickoff(first){const g=G,M=g.b.M;g.b=mkBall();g.b.M=M;
  g.p.forEach((p,i)=>{p.x=i?L*.75:L*.25;p.y=W/2;p.vx=p.vy=0;p.kickT=0;p.cel=0});
@@ -404,22 +415,20 @@ function fieldOf(){return FIELDS[G.field]}
 addEventListener('resize',layout);layout();
 // 입력: 손가락
 const touches=new Map();const keys=new Set();
-function zoneOf(x,y){if(G&&G.mode==='cpu')return 0;return port?(y>VH/2?0:1):(x<VW/2?0:1)}
 function stickOf(i){for(const t of touches.values())if(t.p===i&&t.k==='s')return t;return null}
 function pressKick(i){if(!G)return;const p=G.p[i];p.kickT=.2}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();if(!G||paused||G.state==='end')return;
  const x=e.clientX,y=e.clientY;
- if(TOUCH)for(let i=0;i<2;i++){if(G.mode==='cpu'&&i===1)continue;const k=KB[i];if(Math.hypot(x-k.x,y-k.y)<k.r+14){touches.set(e.pointerId,{p:i,k:'k'});pressKick(i);k.down=1;return}}
- const i=zoneOf(x,y);
- if(stickOf(i)){touches.set(e.pointerId,{p:i,k:'t'});pressKick(i);return}
+ const[i,kind]=zoneAt(x,y);
+ if(kind==='k'){touches.set(e.pointerId,{p:i,k:'k'});pressKick(i);KB[i].down=1;return}
+ if(stickOf(i)){touches.set(e.pointerId,{p:i,k:'t'});return}
  touches.set(e.pointerId,{p:i,k:'s',ox:x,oy:y,x,y,t0:performance.now(),moved:0});
  try{cv.setPointerCapture(e.pointerId)}catch(_){}},{passive:false});
 cv.addEventListener('pointermove',e=>{const t=touches.get(e.pointerId);if(!t||t.k!=='s')return;t.x=e.clientX;t.y=e.clientY;
  const R=Math.min(70,Math.min(VW,VH)*.12),dx=t.x-t.ox,dy=t.y-t.oy,d=Math.hypot(dx,dy);t.moved=Math.max(t.moved,d);
  if(d>R*1.6){t.ox=t.x-dx/d*R*1.6;t.oy=t.y-dy/d*R*1.6}});
 function upTouch(e){const t=touches.get(e.pointerId);if(!t)return;touches.delete(e.pointerId);
- if(t.k==='s'&&performance.now()-t.t0<220&&t.moved<14)pressKick(t.p);
- if(t.k==='k')KB[t.p].down=0}
+ if(t.k==='k'&&![...touches.values()].some(o=>o.p===t.p&&o.k==='k'))KB[t.p].down=0}
 cv.addEventListener('pointerup',upTouch);cv.addEventListener('pointercancel',upTouch);
 const K1={KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0]},K2={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
 const KK1=['Space','KeyF','KeyG','ShiftLeft'],KK2=['Enter','NumpadEnter','Slash','KeyL','Numpad0','ShiftRight'];
@@ -653,7 +662,12 @@ function drawKickBtns(c){const g=G;if(!TOUCH){if(g.state==='count'||g.state==='r
   c.lineWidth=7;c.strokeStyle='rgba(255,255,255,.5)';c.beginPath();c.arc(0,0,k.r+6,0,7);c.stroke();
   c.strokeStyle=full?`hsl(${tick*6%360},90%,60%)`:'#fff';c.beginPath();c.arc(0,0,k.r+6,-1.57,-1.57+6.283*p.gauge/100);c.stroke();
   c.globalAlpha=1;txt(c,full?'슈퍼!':'슛!',0,0,k.r*(full?.5:.62),'#fff',PCOL_D[i],0);c.restore()}}
-function drawSticks(c){for(const t of touches.values()){if(t.k!=='s')continue;const R=Math.min(70,Math.min(VW,VH)*.12);
+function drawSticks(c){const g=G;
+ // 조이스틱 자리 안내: 손을 안 댔을 때 흐린 동그라미
+ if(TOUCH)JS.forEach((j,i)=>{if(stickOf(i))return;const R=Math.min(70,Math.min(VW,VH)*.12),rot=port&&i===1?Math.PI:0;
+  c.globalAlpha=.22;c.fillStyle='#fff';el(c,j.x,j.y,R,R);c.globalAlpha=.35;c.fillStyle=PCOL[i];el(c,j.x,j.y,R*.45,R*.45);c.globalAlpha=1;
+  if(g.state==='count'||g.state==='ready'||(g.state==='play'&&Date.now()-g.startAt<7000))txt(c,'여기서 조종',j.x,j.y+(rot?1:-1)*(R+16),15,'#fff',PCOL_D[i],rot)});
+for(const t of touches.values()){if(t.k!=='s')continue;const R=Math.min(70,Math.min(VW,VH)*.12);
   c.globalAlpha=.35;c.fillStyle='#fff';el(c,t.ox,t.oy,R,R);c.globalAlpha=.8;c.fillStyle=PCOL[t.p];
   let dx=t.x-t.ox,dy=t.y-t.oy;const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d}el(c,t.ox+dx,t.oy+dy,R*.45,R*.45);c.globalAlpha=1}}
 function draw(){const c=cx,g=G;c.setTransform(DPR,0,0,DPR,0,0);
