@@ -75,7 +75,7 @@ function startCount(){phase='run';left=20;drawBreak();clearInterval(timer);timer
 function closeBreak(){clearInterval(timer);brk.classList.remove('on');phase='';fakeHide(false)}
 // ---- 설정 화면
 function opt(name,vals,labels,cur){var h='<div class="kkeye-row">'+name+'</div><div>';for(var i=0;i<vals.length;i++)h+='<button class="sub'+(vals[i]===cur?' sel':'')+'" data-s="'+name+'|'+vals[i]+'">'+labels[i]+'</button>';return h+'</div>'}
-function drawSet(){var m=Math.max(0,Math.ceil((S.iv*60-S.played)/60));set.firstChild.innerHTML='<div class="kkeye-face" style="width:80px;height:80px">'+face(false)+'</div><h2>눈 지킴이</h2><p style="font-size:14px">다음 눈 쉬기까지 약 <b>'+m+'분</b> · 오늘 '+S.today+'번 쉬었어요</p>'+opt('따뜻한 화면',[0,1,2],['끔','조금','많이'],S.warm)+opt('화면 어둡게',[0,1,2],['끔','조금','많이'],S.dim)+opt('눈 쉬는 간격',[15,20,30],['15분','20분','30분'],S.iv)+opt('깜빡임 알림',[1,0],['켬','끔'],S.blink)+opt('눈 버튼',[0,1],['보이기','숨기기'],S.hide)+'<p style="font-size:12px;opacity:.75;text-align:left;margin:2px 0 0">숨겨도 눈 쉬기 시간은 그대로 알려 줘요. 눈 쉬기 화면에서 다시 보이게 할 수 있어요.</p>'+'<p style="font-size:13px;opacity:.85;text-align:left;margin-top:12px">💡 화면은 눈에서 팔 길이만큼 떨어뜨리고, 방은 밝게 켜 두면 눈이 덜 피곤해요.</p><button data-a="now">지금 눈 쉬기</button><button class="sub" data-a="close">닫기</button>'}
+function drawSet(){var m=Math.max(0,Math.ceil((S.iv*60-S.played)/60));set.firstChild.innerHTML='<div class="kkeye-face" style="width:80px;height:80px">'+face(false)+'</div><h2>눈 지킴이</h2><p style="font-size:14px">다음 눈 쉬기까지 약 <b>'+m+'분</b> · 오늘 '+S.today+'번 쉬었어요</p>'+opt('따뜻한 화면',[0,1,2],['끔','조금','많이'],S.warm)+opt('화면 어둡게',[0,1,2],['끔','조금','많이'],S.dim)+opt('눈 쉬는 간격',[15,20,30],['15분','20분','30분'],S.iv)+opt('깜빡임 알림',[1,0],['켬','끔'],S.blink)+opt('눈 버튼',[0,1],['보이기','숨기기'],S.hide)+'<p style="font-size:12px;opacity:.75;text-align:left;margin:2px 0 0">숨겨도 눈 쉬기 시간은 그대로 알려 줘요. 눈 쉬기 화면에서 다시 보이게 할 수 있어요.</p>'+'<p style="font-size:13px;opacity:.85;text-align:left;margin-top:12px">💡 화면은 눈에서 팔 길이만큼 떨어뜨리고, 방은 밝게 켜 두면 눈이 덜 피곤해요.</p><button data-a="now">지금 눈 쉬기</button><button class="sub" data-a="update">🔄 업데이트 확인</button><button class="sub" data-a="close">닫기</button>'}
 function openSet(){if(brk.classList.contains('on'))return;fakeHide(true);drawSet();set.classList.add('on')}
 function closeSet(){if(!set.classList.contains('on'))return;set.classList.remove('on');fakeHide(false)}
 function init(){
@@ -87,7 +87,7 @@ function init(){
  brk.addEventListener('click',function(e){var a=e.target.getAttribute('data-a');if(a==='unhide'){S.hide=0;save();applyHide();drawBreak()}else if(a==='go')startCount();else if(a==='snooze'){snoozed=true;S.played=Math.max(0,S.iv*60-120);save();closeBreak()}else if(a==='back'){snoozed=false;closeBreak()}});
  set.addEventListener('click',function(e){var a=e.target.getAttribute('data-a'),s=e.target.getAttribute('data-s');
   if(s){var p=s.split('|'),v=+p[1];if(p[0]==='따뜻한 화면')S.warm=v;else if(p[0]==='화면 어둡게')S.dim=v;else if(p[0]==='눈 쉬는 간격')S.iv=v;else if(p[0]==='눈 버튼'){S.hide=v;save();applyHide();if(v){closeSet();showToast('눈 버튼을 숨겼어요. 눈 쉬기 화면에서 다시 켤 수 있어요',4500)}return}else S.blink=v;save();applyFilter();drawSet()}
-  else if(a==='close'||e.target===set)closeSet();else if(a==='now'){closeSet();openBreak()}});
+  else if(a==='close'||e.target===set)closeSet();else if(a==='now'){closeSet();openBreak()}else if(a==='update'){closeSet();if(window.__kkUpdate)window.__kkUpdate.check()}});
  // 눈 버튼: 누르면 설정, 끌면 자리 옮기기
  var dx=0,dy=0,sx=0,sy=0,drag=false,down=false;
  function place(){if(S.x==null)return;var x=Math.min(Math.max(0,S.x),innerWidth-44),y=Math.min(Math.max(0,S.y),innerHeight-44);btn.style.left=x+'px';btn.style.top=y+'px';btn.style.bottom='auto'}
@@ -103,7 +103,7 @@ function init(){
  applyFilter();applyHide();
  var since=0;
  setInterval(function(){
-  if(realHidden()||brk.classList.contains('on')||set.classList.contains('on'))return;
+  if(realHidden()||window.__kkUpdateOpen||brk.classList.contains('on')||set.classList.contains('on'))return;
   S.played++;S.last=Date.now();since++;if(S.played%10===0)save();
   var due=S.iv*60;
   if(S.played===due-10)showToast('10초 뒤에 눈 쉬는 시간이에요 👀',5000);
